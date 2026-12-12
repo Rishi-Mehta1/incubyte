@@ -1,6 +1,7 @@
 import { spawnSync } from 'child_process';
 import path from 'path';
 import dotenv from 'dotenv';
+import { assertTestDatabaseUrl } from './helpers/db';
 
 const [, , scope, ...patterns] = process.argv;
 
@@ -15,6 +16,13 @@ dotenv.config({ path: path.join(backendRoot, '.env.test'), override: false });
 const baseUrl = process.env.DATABASE_URL;
 if (!baseUrl) {
   console.error('DATABASE_URL is not configured. Create backend/.env.test from .env.test.example.');
+  process.exit(1);
+}
+
+try {
+  assertTestDatabaseUrl(baseUrl);
+} catch (err) {
+  console.error(err instanceof Error ? err.message : String(err));
   process.exit(1);
 }
 
