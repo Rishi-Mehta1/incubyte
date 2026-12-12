@@ -16,10 +16,15 @@ const notImplemented: RequestHandler = (_req, res) => {
 export const eventsRouter = Router();
 
 eventsRouter.post('/', authenticate, requireRole('ADMIN'), eventsController.createEvent);
-eventsRouter.get('/', notImplemented);
+eventsRouter.get('/', authenticate, eventsController.listEvents);
 // Registered before /:id so "search" is never matched as an :id parameter.
-eventsRouter.get('/search', notImplemented);
+eventsRouter.get('/search', authenticate, eventsController.searchEvents);
 eventsRouter.get('/:id', notImplemented);
-eventsRouter.put('/:id', notImplemented);
-eventsRouter.delete('/:id', notImplemented);
-eventsRouter.post('/:id/add-seats', notImplemented);
+eventsRouter.put('/:id', authenticate, requireRole('ADMIN'), eventsController.updateEvent);
+eventsRouter.delete('/:id', authenticate, requireRole('ADMIN'), eventsController.deleteEvent);
+eventsRouter.post(
+  '/:id/add-seats',
+  authenticate,
+  requireRole('ADMIN'),
+  eventsController.addSeats,
+);
