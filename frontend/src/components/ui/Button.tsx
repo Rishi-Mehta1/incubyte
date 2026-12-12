@@ -91,7 +91,7 @@ export function Button({
       <span
         id={tooltipId}
         role="tooltip"
-        className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-2 w-max max-w-56 -translate-x-1/2 rounded-[var(--radius-xs)] border border-edge-strong bg-ink px-2.5 py-1.5 text-center text-xs font-medium text-surface opacity-0 shadow-toast transition-opacity duration-150 group-focus-within/tooltip:opacity-100 group-hover/tooltip:opacity-100"
+        className="pointer-events-none absolute right-0 bottom-full z-30 mb-2 w-max max-w-[min(14rem,calc(100vw-2rem))] rounded-[var(--radius-xs)] border border-edge-strong bg-ink px-2.5 py-1.5 text-center text-xs font-medium text-surface opacity-0 shadow-toast transition-opacity duration-150 group-focus-within/tooltip:opacity-100 group-hover/tooltip:opacity-100 sm:right-auto sm:left-1/2 sm:-translate-x-1/2"
       >
         {disabledReason}
       </span>

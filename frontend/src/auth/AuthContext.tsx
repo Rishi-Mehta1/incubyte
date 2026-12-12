@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { configureApiAuth } from '../api/client';
 import { AuthContext, type AuthContextValue } from './authContextDef';
 import { clearStoredAuth, loadStoredAuth, saveStoredAuth, type StoredAuth } from './storage';
@@ -28,7 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSessionMessage(null);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     configureApiAuth({
       getToken: () => tokenRef.current,
       onUnauthorized: () => {

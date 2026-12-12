@@ -5,18 +5,12 @@ import { useAuth } from './auth/useAuth';
 import { GuestOnly, RequireAdmin, RequireAuth } from './components/auth/RouteGuards';
 import { Badge } from './components/ui/Badge';
 import { Button } from './components/ui/Button';
+import { AdminPage } from './pages/AdminPage';
 import { DesignSystemPage } from './pages/DesignSystemPage';
-
-function PagePlaceholder({ title }: { title: string }) {
-  return (
-    <section className="rounded-[var(--radius-md)] border border-edge bg-surface p-6 shadow-stub sm:p-8">
-      <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">{title}</h1>
-      <p className="mt-2 text-sm text-ink-muted">
-        Route guard active — feature page will be built in the next stage.
-      </p>
-    </section>
-  );
-}
+import { EventsPage } from './pages/EventsPage';
+import { LoginPage } from './pages/LoginPage';
+import { MyBookingsPage } from './pages/MyBookingsPage';
+import { RegisterPage } from './pages/RegisterPage';
 
 export function AppShell() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
@@ -94,20 +88,20 @@ export function AppShell() {
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
         <Routes>
           <Route path="/" element={<Navigate to="/events" replace />} />
-          <Route path="/events" element={<PagePlaceholder title="Upcoming Events" />} />
+          <Route path="/events" element={<EventsPage />} />
           <Route path="/design" element={<DesignSystemPage />} />
 
           <Route element={<GuestOnly />}>
-            <Route path="/login" element={<PagePlaceholder title="Login" />} />
-            <Route path="/register" element={<PagePlaceholder title="Register" />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
           </Route>
 
           <Route element={<RequireAuth />}>
-            <Route path="/bookings" element={<PagePlaceholder title="My Bookings" />} />
+            <Route path="/bookings" element={<MyBookingsPage />} />
           </Route>
 
           <Route element={<RequireAdmin />}>
-            <Route path="/admin" element={<PagePlaceholder title="Admin Console" />} />
+            <Route path="/admin" element={<AdminPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/events" replace />} />
