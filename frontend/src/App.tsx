@@ -5,6 +5,7 @@ import { useAuth } from './auth/useAuth';
 import { GuestOnly, RequireAdmin, RequireAuth } from './components/auth/RouteGuards';
 import { Badge } from './components/ui/Badge';
 import { Button } from './components/ui/Button';
+import { ServerWakeBanner } from './components/ui/ServerWakeBanner';
 import { AdminPage } from './pages/AdminPage';
 import { DesignSystemPage } from './pages/DesignSystemPage';
 import { EventsPage } from './pages/EventsPage';
@@ -23,6 +24,13 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-[var(--radius-sm)] focus:bg-accent focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent-ink focus:shadow-toast"
+      >
+        Skip to main content
+      </a>
+
       <header className="border-b border-edge bg-surface/90 backdrop-blur-xs">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <Link
@@ -85,7 +93,13 @@ export function AppShell() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <ServerWakeBanner />
+
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto max-w-6xl px-4 py-8 pb-16 sm:px-6 sm:py-10"
+      >
         <Routes>
           <Route path="/" element={<Navigate to="/events" replace />} />
           <Route path="/events" element={<EventsPage />} />

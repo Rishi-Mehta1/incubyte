@@ -1,11 +1,13 @@
 import { AlertCircle, CheckCircle2, Minus, Plus, Ticket, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, apiClient } from '../../api/client';
 import { formatEventDateTime, formatPriceCents } from '../../lib/format';
 import type { Booking, Event } from '../../types/domain';
 import { CategoryPill } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { getButtonClassName } from '../ui/buttonClasses';
+import { useDialogFocusTrap } from '../ui/useDialogFocusTrap';
 import { BookingPass } from './BookingPass';
 
 export interface BookingDialogProps {
@@ -23,25 +25,10 @@ export function BookingDialog({ event, onClose, onBookingConfirmed }: BookingDia
   const [error, setError] = useState<string | null>(null);
   const [confirmedBooking, setConfirmedBooking] = useState<Booking | null>(null);
 
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
-    previousFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    closeButtonRef.current?.focus();
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !submitting) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      previousFocusRef.current?.focus();
-    };
-  }, [onClose, submitting]);
+  useDialogFocusTrap(dialogRef, closeButtonRef, onClose, submitting);
 
   const clampQuantity = (next: number) => {
     if (maxSeats <= 0) return 1;
@@ -78,6 +65,7 @@ export function BookingDialog({ event, onClose, onBookingConfirmed }: BookingDia
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -128,8 +116,8 @@ export function BookingDialog({ event, onClose, onBookingConfirmed }: BookingDia
             <BookingPass booking={confirmedBooking} />
 
             <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-edge pt-4">
-              <Link to="/bookings">
-                <Button variant="secondary">View My Bookings</Button>
+              <Link to="/bookings" className={getButtonClassName({ variant: 'secondary' })}>
+                View My Bookings
               </Link>
               <Button variant="primary" onClick={onClose}>
                 Done

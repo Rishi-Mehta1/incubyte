@@ -1,6 +1,7 @@
 import { createApp } from './app';
 import { env } from './config/env';
 import { prisma } from './lib/prisma';
+import { createShutdownHandler } from './lib/shutdown';
 
 const app = createApp();
 
@@ -8,14 +9,11 @@ const server = app.listen(env.PORT, () => {
   console.log(`Server listening on port ${env.PORT} (${env.NODE_ENV})`);
 });
 
-function shutdown(signal: string) {
-  console.log(`Received ${signal}, shutting down gracefully`);
-  server.close(() => {
-    void prisma.$disconnect().finally(() => {
-      process.exit(0);
-    });
-  });
-}
+const shutdown = createShutdownHandler(server, () => prisma.$disconnect());
 
-process.on('SIGINT', () => shutdown('SIGINT'));
-process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => {
+  void shutdown('SIGINT');
+});
+process.on('SIGTERM', () => {
+  void shutdown('SIGTERM');
+});

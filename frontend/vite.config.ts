@@ -7,4 +7,14 @@ export default defineConfig({
   server: {
     port: 5173,
   },
+  build: {
+    rollupOptions: {
+      onwarn(warning, warn) {
+        if (warning.code === 'INVALID_ANNOTATION' && warning.id?.includes('node_modules/zod')) {
+          return;
+        }
+        warn(warning);
+      },
+    },
+  },
 });

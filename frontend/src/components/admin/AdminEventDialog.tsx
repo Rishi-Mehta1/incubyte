@@ -1,5 +1,5 @@
 import { AlertCircle, X } from 'lucide-react';
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
+import { type FormEvent, useId, useRef, useState } from 'react';
 import { ApiError, apiClient } from '../../api/client';
 import {
   type AdminEventFieldErrors,
@@ -15,6 +15,7 @@ import { EVENT_CATEGORIES } from '../../pages/eventsQuery';
 import type { Event, EventCategory } from '../../types/domain';
 import { Button } from '../ui/Button';
 import { Input, Select } from '../ui/Input';
+import { useDialogFocusTrap } from '../ui/useDialogFocusTrap';
 
 export interface AdminEventDialogProps {
   /** Provided when editing an existing event; omitted when creating a new event. */
@@ -54,18 +55,10 @@ export function AdminEventDialog({ event, onClose, onSaved }: AdminEventDialogPr
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
-  useEffect(() => {
-    closeButtonRef.current?.focus();
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !submitting) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, submitting]);
+  useDialogFocusTrap(dialogRef, closeButtonRef, onClose, submitting);
 
   const updateField = <K extends keyof AdminEventFormValues>(
     field: K,
@@ -90,27 +83,66 @@ export function AdminEventDialog({ event, onClose, onSaved }: AdminEventDialogPr
       return;
     }
 
+    const startIso = localDatetimeInputToUtcIso(parsed.data.startTimeLocal);
+    const initialValues = getInitialValues(event);
+    const startTimeChanged = !event || parsed.data.startTimeLocal !== initialValues.startTimeLocal;
+    if (startTimeChanged && Date.parse(startIso) <= Date.now()) {
+      setFieldErrors({ startTimeLocal: 'Start date and time must be in the future.' });
+      return;
+    }
+
     setFieldErrors({});
     setSubmitting(true);
 
-    const payload = {
-      eventCode: parsed.data.eventCode,
-      name: parsed.data.name,
-      venue: parsed.data.venue,
-      category: parsed.data.category,
-      startTime: localDatetimeInputToUtcIso(parsed.data.startTimeLocal),
-      priceCents: dollarInputToCents(parsed.data.priceDollars),
-      seatsAvailable: Number(parsed.data.seatsAvailable),
-    };
-
     try {
-      const response = event
-        ? await apiClient.updateEvent(event.id, payload)
-        : await apiClient.createEvent(payload);
+      let response;
+      if (event) {
+        const patch: Record<string, string | number> = {};
+        if (parsed.data.eventCode !== initialValues.eventCode) {
+          patch.eventCode = parsed.data.eventCode;
+        }
+        if (parsed.data.name !== initialValues.name) {
+          patch.name = parsed.data.name;
+        }
+        if (parsed.data.venue !== initialValues.venue) {
+          patch.venue = parsed.data.venue;
+        }
+        if (parsed.data.category !== initialValues.category) {
+          patch.category = parsed.data.category;
+        }
+        if (startTimeChanged) {
+          patch.startTime = startIso;
+        }
+        if (parsed.data.priceDollars !== initialValues.priceDollars) {
+          patch.priceCents = dollarInputToCents(parsed.data.priceDollars);
+        }
+        if (parsed.data.seatsAvailable !== initialValues.seatsAvailable) {
+          patch.seatsAvailable = Number(parsed.data.seatsAvailable);
+        }
+
+        if (Object.keys(patch).length === 0) {
+          onClose();
+          return;
+        }
+        response = await apiClient.updateEvent(event.id, patch);
+      } else {
+        response = await apiClient.createEvent({
+          eventCode: parsed.data.eventCode,
+          name: parsed.data.name,
+          venue: parsed.data.venue,
+          category: parsed.data.category,
+          startTime: startIso,
+          priceCents: dollarInputToCents(parsed.data.priceDollars),
+          seatsAvailable: Number(parsed.data.seatsAvailable),
+        });
+      }
       onSaved(response.event, isEdit ? 'edit' : 'create');
     } catch (err) {
       if (err instanceof ApiError) {
-        if (err.code === 'DUPLICATE_EVENT_CODE') {
+        const isDuplicateCode =
+          err.code === 'DUPLICATE_EVENT_CODE' ||
+          (err.code === 'CONFLICT' && /event code/i.test(err.message));
+        if (isDuplicateCode) {
           setFieldErrors((prev) => ({ ...prev, eventCode: err.message }));
         } else {
           setServerError(err.message);
@@ -133,6 +165,7 @@ export function AdminEventDialog({ event, onClose, onSaved }: AdminEventDialogPr
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

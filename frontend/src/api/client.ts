@@ -1,4 +1,6 @@
 import type { ApiErrorResponse } from '../types/domain';
+import { formatApiErrorMessage } from './errorMessages';
+import { beginTrackedRequest } from './serverWakeState';
 import type {
   AddSeatsRequest,
   AuthResponse,
@@ -51,6 +53,9 @@ export interface ApiClientConfig {
   getToken?: () => string | null;
   onUnauthorized?: () => void;
   fetchImpl?: typeof fetch;
+  /** Track slow initial request (>3s) for sleeping free-tier hosts (defaults true on singleton). */
+  trackWakeState?: boolean;
+  wakeNoticeDelayMs?: number;
 }
 
 interface RequestOptions {
@@ -84,8 +89,13 @@ function isApiErrorResponse(value: unknown): value is ApiErrorResponse {
   );
 }
 
+const DEFAULT_LOCAL_API_URL = 'http://localhost:4000';
+
 export function createApiClient(config: ApiClientConfig = {}) {
-  const baseUrl = (config.baseUrl ?? resolveApiBaseUrl()).replace(/\/+$/, '');
+  const configuredBaseUrl = (config.baseUrl ?? resolveApiBaseUrl()).replace(/\/+$/, '');
+  const baseUrl =
+    configuredBaseUrl ||
+    (import.meta.env.DEV && import.meta.env.MODE !== 'test' ? DEFAULT_LOCAL_API_URL : '');
   const fetchFn = config.fetchImpl ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
 
   async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -117,6 +127,10 @@ export function createApiClient(config: ApiClientConfig = {}) {
       }
     }
 
+    const finishTracked = config.trackWakeState
+      ? beginTrackedRequest(config.wakeNoticeDelayMs)
+      : null;
+
     let response: Response;
     try {
       response = await fetchFn(url, {
@@ -125,8 +139,11 @@ export function createApiClient(config: ApiClientConfig = {}) {
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });
     } catch {
-      throw new ApiError(0, 'NETWORK_ERROR', 'Unable to reach the server. Please try again.');
+      finishTracked?.(false);
+      throw new ApiError(0, 'NETWORK_ERROR', formatApiErrorMessage('NETWORK_ERROR', 0));
     }
+
+    finishTracked?.(true);
 
     if (response.status === 204) {
       return undefined as T;
@@ -148,13 +165,17 @@ export function createApiClient(config: ApiClientConfig = {}) {
       }
 
       if (isApiErrorResponse(parsed)) {
-        throw new ApiError(response.status, parsed.error.code, parsed.error.message);
+        throw new ApiError(
+          response.status,
+          parsed.error.code,
+          formatApiErrorMessage(parsed.error.code, response.status, parsed.error.message),
+        );
       }
 
       throw new ApiError(
         response.status,
         'HTTP_ERROR',
-        response.statusText || `Request failed with status ${response.status}`,
+        formatApiErrorMessage('HTTP_ERROR', response.status, response.statusText),
       );
     }
 
@@ -278,4 +299,5 @@ export function configureApiAuth(options: {
 export const apiClient = createApiClient({
   getToken: () => tokenProvider(),
   onUnauthorized: () => unauthorizedHandler(),
+  trackWakeState: true,
 });

@@ -520,6 +520,10 @@ export const handlers = [
       return errorJson(404, 'EVENT_NOT_FOUND', 'Event not found.');
     }
 
+    if (Date.parse(event.startTime) <= Date.now()) {
+      return errorJson(409, 'CONFLICT', 'Cannot add seats to an event that has already started.');
+    }
+
     event.seatsAvailable += body.seats;
     event.updatedAt = new Date().toISOString();
 

@@ -1,6 +1,5 @@
 import { Ticket } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { shouldUseMsw } from '../../api/client';
 
 interface AuthLayoutProps {
   eyebrow: string;
@@ -11,8 +10,6 @@ interface AuthLayoutProps {
 }
 
 export function AuthLayout({ eyebrow, title, subtitle, children, footer }: AuthLayoutProps) {
-  const mswActive = shouldUseMsw();
-
   return (
     <section className="mx-auto w-full max-w-md py-2 sm:py-6">
       <div className="overflow-hidden rounded-[var(--radius-lg)] border border-edge bg-surface shadow-stub">
@@ -29,14 +26,6 @@ export function AuthLayout({ eyebrow, title, subtitle, children, footer }: AuthL
 
         <div className="p-5 sm:p-7">
           {children}
-
-          {mswActive ? (
-            <div className="mt-5 rounded-[var(--radius-sm)] border border-dashed border-edge-strong bg-surface-alt/60 p-3 text-xs text-ink-secondary">
-              <p className="font-semibold text-ink">Mock Box-Office Accounts (MSW)</p>
-              <p className="mt-1 font-mono">User: ada@example.com / StrongPass123!</p>
-              <p className="font-mono">Admin: admin@boxoffice.local / AdminPass123!</p>
-            </div>
-          ) : null}
 
           <div className="mt-6 border-t border-edge pt-4 text-center text-sm text-ink-muted">
             {footer}

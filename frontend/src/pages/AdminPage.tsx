@@ -212,6 +212,10 @@ export function AdminPage() {
                       <Button
                         variant="secondary"
                         size="sm"
+                        disabled={started}
+                        disabledReason={
+                          started ? 'Cannot add seats — this event has already started.' : undefined
+                        }
                         onClick={() => setModal({ kind: 'add-seats', event })}
                       >
                         <span className="inline-flex items-center gap-1">

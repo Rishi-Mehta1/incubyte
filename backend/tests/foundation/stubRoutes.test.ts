@@ -38,8 +38,7 @@ describe('Foundation: module routers mounted once in app wiring', () => {
     const res = await request(app)[method.toLowerCase() as 'get' | 'post' | 'put' | 'delete'](url);
     const body = res.body as ErrorBody;
 
-    expect(res.status).not.toBe(404);
-    expect(body.error?.code).not.toBe('NOT_FOUND');
+    expect(body.error?.message ?? '').not.toMatch(/^Route /);
   });
 
   it('registers GET /api/events/search before GET /api/events/:id so search is not shadowed', async () => {

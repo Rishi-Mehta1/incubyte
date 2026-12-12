@@ -1,10 +1,11 @@
 import { AlertCircle, X } from 'lucide-react';
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
+import { type FormEvent, useId, useRef, useState } from 'react';
 import { ApiError, apiClient } from '../../api/client';
 import { addSeatsSchema } from '../../pages/adminSchemas';
 import type { Event } from '../../types/domain';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
+import { useDialogFocusTrap } from '../ui/useDialogFocusTrap';
 
 export interface AddSeatsDialogProps {
   event: Event;
@@ -19,18 +20,10 @@ export function AddSeatsDialog({ event, onClose, onSeatsAdded }: AddSeatsDialogP
   const [serverError, setServerError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
-  useEffect(() => {
-    closeButtonRef.current?.focus();
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !submitting) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, submitting]);
+  useDialogFocusTrap(dialogRef, closeButtonRef, onClose, submitting);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -69,6 +62,7 @@ export function AddSeatsDialog({ event, onClose, onSeatsAdded }: AddSeatsDialogP
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

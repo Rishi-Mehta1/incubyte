@@ -1,4 +1,5 @@
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
+import { useEffect } from 'react';
 
 export type ToastTone = 'success' | 'error' | 'warning' | 'info';
 
@@ -71,6 +72,8 @@ export function ToastCard({ toast, onDismiss }: ToastProps) {
   );
 }
 
+const AUTO_DISMISS_MS = 4000;
+
 export function ToastViewport({
   toasts,
   onDismiss,
@@ -78,6 +81,18 @@ export function ToastViewport({
   toasts: ToastItem[];
   onDismiss: (id: string) => void;
 }) {
+  useEffect(() => {
+    const timers = toasts
+      .filter((t) => t.tone !== 'error')
+      .map((t) => window.setTimeout(() => onDismiss(t.id), AUTO_DISMISS_MS));
+
+    return () => {
+      for (const timer of timers) {
+        window.clearTimeout(timer);
+      }
+    };
+  }, [toasts, onDismiss]);
+
   if (toasts.length === 0) return null;
 
   return (

@@ -79,6 +79,17 @@ export const eventsService = {
   },
 
   /**
+   * Retrieves a single event by UUID or throws 404 NOT_FOUND.
+   */
+  async getEventById(id: string): Promise<EventDto> {
+    const event = await eventsRepository.findById(id);
+    if (!event) {
+      throw new AppError(404, 'NOT_FOUND', 'Event not found');
+    }
+    return toEventDto(event);
+  },
+
+  /**
    * Validates business rules (future startTime, unique eventCode) and creates a new event.
    */
   async createEvent(input: CreateEventInput): Promise<EventDto> {

@@ -30,12 +30,15 @@ function renderAdmin() {
 }
 
 describe('AdminPage', () => {
-  it('loads all events including past/started events for admins', async () => {
+  it('loads all events including past/started events and disables Add Seats on started events', async () => {
     signInAdmin();
     renderAdmin();
 
     expect(await screen.findByText('Systems Engineering Summit')).toBeInTheDocument();
-    expect(screen.getByText('Metropolitan Finals')).toBeInTheDocument();
+    const startedCard = screen.getByText('Metropolitan Finals').closest('article')!;
+    expect(within(startedCard).getByText('Started')).toBeInTheDocument();
+    const addSeatsBtn = within(startedCard).getByRole('button', { name: 'Add Seats' });
+    expect(addSeatsBtn).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('The Glass Menagerie')).toBeInTheDocument();
   });
 

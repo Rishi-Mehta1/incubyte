@@ -44,12 +44,11 @@ describe('E5: GET /api/events/search (Search Events)', () => {
   });
 
   describe('authorization and routing precedence', () => {
-    it('returns 401 when no token is provided', async () => {
+    it('allows public unauthenticated access per OpenAPI spec', async () => {
       const res = await request(app).get('/api/events/search');
-      const body = res.body as ErrorBody;
 
-      expect(res.status).toBe(401);
-      expect(body.error.code).toBe('UNAUTHORIZED');
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ events: [] });
     });
 
     it('is never captured by /:id route parameter', async () => {

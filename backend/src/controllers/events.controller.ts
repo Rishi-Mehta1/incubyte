@@ -40,6 +40,16 @@ export const eventsController = {
     }
   }) as RequestHandler,
 
+  getEventById: (async (req, res, next) => {
+    try {
+      const { id } = eventIdParamSchema.parse(req.params);
+      const event = await eventsService.getEventById(id);
+      res.status(200).json({ event });
+    } catch (err) {
+      next(err);
+    }
+  }) as RequestHandler,
+
   updateEvent: (async (req, res, next) => {
     try {
       const { id } = eventIdParamSchema.parse(req.params);

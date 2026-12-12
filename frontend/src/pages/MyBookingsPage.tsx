@@ -1,9 +1,10 @@
 import { AlertCircle, Ticket } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError, apiClient } from '../api/client';
 import { BookingPass } from '../components/tickets/BookingPass';
 import { Button } from '../components/ui/Button';
+import { getButtonClassName } from '../components/ui/buttonClasses';
 import { type ToastItem, ToastViewport } from '../components/ui/Toast';
 import type { Booking } from '../types/domain';
 
@@ -103,11 +104,27 @@ export function MyBookingsPage() {
     }
   };
 
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
   const tabs: { id: BookingFilterTab; label: string; count: number }[] = [
     { id: 'all', label: 'All', count: counts.all },
     { id: 'confirmed', label: 'Confirmed', count: counts.confirmed },
     { id: 'cancelled', label: 'Cancelled', count: counts.cancelled },
   ];
+
+  const handleTabKeyDown = (index: number, event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    const nextIndex =
+      event.key === 'ArrowRight'
+        ? (index + 1) % tabs.length
+        : (index - 1 + tabs.length) % tabs.length;
+    const nextTab = tabs[nextIndex];
+    if (nextTab) {
+      setActiveTab(nextTab.id);
+      tabRefs.current[nextIndex]?.focus();
+    }
+  };
 
   return (
     <div className="space-y-7">
@@ -126,15 +143,19 @@ export function MyBookingsPage() {
         aria-label="Filter bookings by status"
         className="flex flex-wrap gap-2 border-b border-edge"
       >
-        {tabs.map((tab) => {
+        {tabs.map((tab, index) => {
           const selected = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              ref={(el) => {
+                tabRefs.current[index] = el;
+              }}
               type="button"
               role="tab"
               aria-selected={selected}
               onClick={() => setActiveTab(tab.id)}
+              onKeyDown={(e) => handleTabKeyDown(index, e)}
               className={`transition-editorial -mb-px border-b-2 px-3 py-2.5 text-sm font-semibold ${
                 selected
                   ? 'border-accent text-ink'
@@ -190,8 +211,8 @@ export function MyBookingsPage() {
             When you reserve tickets for an upcoming event, your passes will appear here.
           </p>
           <div className="mt-5 flex justify-center">
-            <Link to="/events">
-              <Button variant="primary">Browse Upcoming Events</Button>
+            <Link to="/events" className={getButtonClassName({ variant: 'primary' })}>
+              Browse Upcoming Events
             </Link>
           </div>
         </section>

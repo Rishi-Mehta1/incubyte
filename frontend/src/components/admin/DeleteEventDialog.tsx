@@ -1,8 +1,9 @@
 import { AlertCircle, Trash2, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { ApiError, apiClient } from '../../api/client';
 import type { Event } from '../../types/domain';
 import { Button } from '../ui/Button';
+import { useDialogFocusTrap } from '../ui/useDialogFocusTrap';
 
 export interface DeleteEventDialogProps {
   event: Event;
@@ -14,18 +15,10 @@ export function DeleteEventDialog({ event, onClose, onDeleted }: DeleteEventDial
   const titleId = useId();
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
-  useEffect(() => {
-    closeButtonRef.current?.focus();
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !submitting) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, submitting]);
+  useDialogFocusTrap(dialogRef, closeButtonRef, onClose, submitting);
 
   const handleDelete = async () => {
     setServerError(null);
@@ -54,6 +47,7 @@ export function DeleteEventDialog({ event, onClose, onDeleted }: DeleteEventDial
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

@@ -1,7 +1,7 @@
 import { ShieldAlert } from 'lucide-react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
-import { Button } from '../ui/Button';
+import { getButtonClassName } from '../ui/buttonClasses';
 
 export function RequireAuth() {
   const { isAuthenticated } = useAuth();
@@ -36,8 +36,8 @@ export function RequireAdmin() {
           Your account does not have permission to open the Admin Console.
         </p>
         <div className="mt-6 flex justify-center">
-          <Link to="/events">
-            <Button variant="primary">Back to Upcoming Events</Button>
+          <Link to="/events" className={getButtonClassName({ variant: 'primary' })}>
+            Back to Upcoming Events
           </Link>
         </div>
       </section>
