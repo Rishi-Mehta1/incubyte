@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { prisma } from '../lib/prisma';
+import { authRouter } from './auth';
 import { bookingsRouter } from './bookings';
 import { eventsRouter } from './events';
 
@@ -14,5 +15,6 @@ apiRouter.get('/health', async (_req, res, next) => {
   }
 });
 
+apiRouter.use('/auth', authRouter);
 apiRouter.use('/events', eventsRouter);
 apiRouter.use('/', bookingsRouter);
