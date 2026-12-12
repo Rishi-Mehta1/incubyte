@@ -1,0 +1,782 @@
+openapi: 3.0.3
+info:
+  title: Event Ticket Booking System API
+  version: 1.0.0
+  description: >
+    RESTful API for the Event Ticket Booking System.
+    All monetary values are integer minor units (USD cents) and all timestamps are UTC ISO-8601 strings.
+servers:
+  - url: http://localhost:4000
+    description: Local development server
+
+tags:
+  - name: Health
+    description: Service and database readiness checks
+  - name: Auth
+    description: User registration and JWT authentication
+  - name: Events
+    description: Event browsing, search, and admin management
+  - name: Bookings
+    description: Ticket booking, seat management, and cancellations
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    EventIdParam:
+      name: id
+      in: path
+      required: true
+      description: Event UUID
+      schema:
+        type: string
+        format: uuid
+    BookingIdParam:
+      name: id
+      in: path
+      required: true
+      description: Booking UUID
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    Role:
+      type: string
+      enum: [USER, ADMIN]
+
+    EventCategory:
+      type: string
+      enum: [concert, conference, sports, theatre, other]
+
+    BookingStatus:
+      type: string
+      enum: [confirmed, cancelled]
+
+    ErrorBody:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          example: Invalid request payload
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+
+    User:
+      type: object
+      required: [id, name, email, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          example: Ada Lovelace
+        email:
+          type: string
+          format: email
+          example: ada@example.com
+        role:
+          $ref: '#/components/schemas/Role'
+
+    RegisterRequest:
+      type: object
+      required: [name, email, password]
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          example: Ada Lovelace
+        email:
+          type: string
+          format: email
+          example: ada@example.com
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          format: password
+          example: StrongPass123!
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          example: ada@example.com
+        password:
+          type: string
+          format: password
+          example: StrongPass123!
+
+    AuthResponse:
+      type: object
+      required: [user, token]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        token:
+          type: string
+          description: Signed JWT access token
+
+    Event:
+      type: object
+      required:
+        - id
+        - eventCode
+        - name
+        - venue
+        - category
+        - startTime
+        - priceCents
+        - seatsAvailable
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventCode:
+          type: string
+          example: CONF-2027-01
+        name:
+          type: string
+          example: Systems Engineering Summit
+        venue:
+          type: string
+          example: Grand Hall
+        category:
+          $ref: '#/components/schemas/EventCategory'
+        startTime:
+          type: string
+          format: date-time
+          description: UTC ISO-8601 timestamp
+          example: '2027-05-20T18:00:00.000Z'
+        priceCents:
+          type: integer
+          minimum: 0
+          description: Ticket price in USD minor units (cents)
+          example: 4500
+        seatsAvailable:
+          type: integer
+          minimum: 0
+          example: 120
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateEventRequest:
+      type: object
+      required:
+        - eventCode
+        - name
+        - venue
+        - category
+        - startTime
+        - priceCents
+        - seatsAvailable
+      additionalProperties: false
+      properties:
+        eventCode:
+          type: string
+          minLength: 1
+          maxLength: 64
+          example: CONF-2027-01
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Systems Engineering Summit
+        venue:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Grand Hall
+        category:
+          $ref: '#/components/schemas/EventCategory'
+        startTime:
+          type: string
+          format: date-time
+          example: '2027-05-20T18:00:00.000Z'
+        priceCents:
+          type: integer
+          minimum: 0
+          example: 4500
+        seatsAvailable:
+          type: integer
+          minimum: 0
+          example: 120
+
+    UpdateEventRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        eventCode:
+          type: string
+          minLength: 1
+          maxLength: 64
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        venue:
+          type: string
+          minLength: 1
+          maxLength: 200
+        category:
+          $ref: '#/components/schemas/EventCategory'
+        startTime:
+          type: string
+          format: date-time
+        priceCents:
+          type: integer
+          minimum: 0
+        seatsAvailable:
+          type: integer
+          minimum: 0
+
+    EventResponse:
+      type: object
+      required: [event]
+      properties:
+        event:
+          $ref: '#/components/schemas/Event'
+
+    EventListResponse:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+
+    BookTicketsRequest:
+      type: object
+      required: [tickets]
+      additionalProperties: false
+      properties:
+        tickets:
+          type: integer
+          minimum: 1
+          example: 2
+
+    AddSeatsRequest:
+      type: object
+      required: [seats]
+      additionalProperties: false
+      properties:
+        seats:
+          type: integer
+          minimum: 1
+          example: 50
+
+    BookingEventSummary:
+      type: object
+      required: [id, eventCode, name, venue, category, startTime, priceCents]
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventCode:
+          type: string
+        name:
+          type: string
+        venue:
+          type: string
+        category:
+          $ref: '#/components/schemas/EventCategory'
+        startTime:
+          type: string
+          format: date-time
+        priceCents:
+          type: integer
+          minimum: 0
+
+    Booking:
+      type: object
+      required:
+        - id
+        - userId
+        - eventId
+        - tickets
+        - totalPriceCents
+        - status
+        - bookedAt
+        - cancelledAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        tickets:
+          type: integer
+          minimum: 1
+          example: 2
+        totalPriceCents:
+          type: integer
+          minimum: 0
+          description: Ticket price at booking time multiplied by tickets (cents)
+          example: 9000
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+        bookedAt:
+          type: string
+          format: date-time
+        cancelledAt:
+          type: string
+          format: date-time
+          nullable: true
+        event:
+          $ref: '#/components/schemas/BookingEventSummary'
+
+    BookingResponse:
+      type: object
+      required: [booking]
+      properties:
+        booking:
+          $ref: '#/components/schemas/Booking'
+
+    BookingListResponse:
+      type: object
+      required: [bookings]
+      properties:
+        bookings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Booking'
+
+    HealthResponse:
+      type: object
+      required: [status, database]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        database:
+          type: string
+          enum: [connected]
+
+  responses:
+    BadRequest:
+      description: Validation or malformed input error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Missing, invalid, or expired authentication token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Authenticated user lacks permission for this action
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Requested resource was not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Conflict with current resource state or business rule
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      summary: Health and database connectivity check
+      operationId: getHealth
+      security: []
+      responses:
+        '200':
+          description: Service and database are healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new user account (always assigns USER role)
+      operationId: registerUser
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: User registered and authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate an existing user or admin
+      operationId: loginUser
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/events:
+    post:
+      tags: [Events]
+      summary: Create a new event (Admin only)
+      operationId: createEvent
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEventRequest'
+      responses:
+        '201':
+          description: Event created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+    get:
+      tags: [Events]
+      summary: List upcoming events (sorted by startTime ASC)
+      operationId: listEvents
+      security: []
+      parameters:
+        - name: includePast
+          in: query
+          required: false
+          description: Include events whose startTime has already passed (default false)
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Matching events list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/events/search:
+    get:
+      tags: [Events]
+      summary: Search and filter events (combined with AND logic, sorted by startTime ASC)
+      operationId: searchEvents
+      security: []
+      parameters:
+        - name: name
+          in: query
+          required: false
+          description: Case-insensitive partial match on event name
+          schema:
+            type: string
+        - name: venue
+          in: query
+          required: false
+          description: Case-insensitive partial match on venue
+          schema:
+            type: string
+        - name: category
+          in: query
+          required: false
+          description: Case-insensitive exact match on event category
+          schema:
+            $ref: '#/components/schemas/EventCategory'
+        - name: from
+          in: query
+          required: false
+          description: Inclusive UTC ISO-8601 lower bound on startTime
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: false
+          description: Inclusive UTC ISO-8601 upper bound on startTime
+          schema:
+            type: string
+            format: date-time
+        - name: minPrice
+          in: query
+          required: false
+          description: Inclusive minimum ticket price in USD cents
+          schema:
+            type: integer
+            minimum: 0
+        - name: maxPrice
+          in: query
+          required: false
+          description: Inclusive maximum ticket price in USD cents
+          schema:
+            type: integer
+            minimum: 0
+        - name: includePast
+          in: query
+          required: false
+          description: Include past events in search results (default false)
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Filtered events list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/events/{id}:
+    get:
+      tags: [Events]
+      summary: Get a single event by ID
+      operationId: getEventById
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/EventIdParam'
+      responses:
+        '200':
+          description: Event details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags: [Events]
+      summary: Update an existing event (Admin only)
+      operationId: updateEvent
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateEventRequest'
+      responses:
+        '200':
+          description: Updated event
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+    delete:
+      tags: [Events]
+      summary: Delete an event with no associated bookings (Admin only)
+      operationId: deleteEvent
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventIdParam'
+      responses:
+        '204':
+          description: Event deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/events/{id}/book:
+    post:
+      tags: [Bookings]
+      summary: Book tickets for an upcoming event atomically
+      operationId: bookEventTickets
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookTicketsRequest'
+      responses:
+        '201':
+          description: Booking confirmed and seats decremented atomically
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/events/{id}/add-seats:
+    post:
+      tags: [Bookings]
+      summary: Add available seats to an event (Admin only)
+      operationId: addEventSeats
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/EventIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddSeatsRequest'
+      responses:
+        '200':
+          description: Seats added to event
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/bookings/me:
+    get:
+      tags: [Bookings]
+      summary: List bookings belonging to the authenticated user
+      operationId: getMyBookings
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User bookings list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/bookings/{id}/cancel:
+    post:
+      tags: [Bookings]
+      summary: Cancel a confirmed booking before the event starts and restore seats
+      operationId: cancelBooking
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/BookingIdParam'
+      responses:
+        '200':
+          description: Booking cancelled and seats restored atomically
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'

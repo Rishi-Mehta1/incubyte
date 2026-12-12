@@ -1,0 +1,10 @@
+@import 'tailwindcss';
+
+:root {
+  --bg-canvas: #faf7f2;
+  --bg-surface: #ffffff;
+  --ink-primary: #1c1917;
+  --ink-muted: #57534e;
+  --border-subtle: #e7e5e4;
+  --accent-boxoffice: #b45309;
+}
