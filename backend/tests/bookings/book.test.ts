@@ -117,30 +117,33 @@ describe('B1: POST /api/events/:id/book', () => {
     ['"2"', { tickets: '2' }],
     ['null', { tickets: null }],
     ['missing', {}],
-  ])('rejects invalid tickets (%s) with 400 and leaves seats unchanged', async (_label, payload) => {
-    const user = await createUser();
-    const event = await createEvent({
-      seatsAvailable: 5,
-      startTime: new Date('2027-01-16T12:00:00.000Z'),
-    });
+  ])(
+    'rejects invalid tickets (%s) with 400 and leaves seats unchanged',
+    async (_label, payload) => {
+      const user = await createUser();
+      const event = await createEvent({
+        seatsAvailable: 5,
+        startTime: new Date('2027-01-16T12:00:00.000Z'),
+      });
 
-    const res = await request(app)
-      .post(`/api/events/${event.id}/book`)
-      .set(authHeaderFor(user))
-      .send(payload);
+      const res = await request(app)
+        .post(`/api/events/${event.id}/book`)
+        .set(authHeaderFor(user))
+        .send(payload);
 
-    expect(res.status).toBe(400);
-    expect(res.body).toEqual({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: expect.stringMatching(/.+/) as string,
-      },
-    });
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: expect.stringMatching(/.+/) as string,
+        },
+      });
 
-    const unchangedEvent = await prisma.event.findUnique({ where: { id: event.id } });
-    expect(unchangedEvent?.seatsAvailable).toBe(5);
-    expect(await prisma.booking.count()).toBe(0);
-  });
+      const unchangedEvent = await prisma.event.findUnique({ where: { id: event.id } });
+      expect(unchangedEvent?.seatsAvailable).toBe(5);
+      expect(await prisma.booking.count()).toBe(0);
+    },
+  );
 
   it('rejects non-UUID event id with 400 VALIDATION_ERROR', async () => {
     const user = await createUser();
