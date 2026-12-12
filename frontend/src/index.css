@@ -1,10 +1,236 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   Editorial Box-Office Design Tokens (Light & Dark)
+   All semantic pairs are calibrated for WCAG AA contrast (>= 4.5:1 text).
+   ========================================================================== */
 :root {
+  color-scheme: light;
+
+  /* Surfaces */
   --bg-canvas: #faf7f2;
   --bg-surface: #ffffff;
+  --bg-surface-alt: #f3efe6;
+  --bg-surface-sunken: #eae3d5;
+
+  /* Typography */
   --ink-primary: #1c1917;
+  --ink-secondary: #44403c;
   --ink-muted: #57534e;
-  --border-subtle: #e7e5e4;
-  --accent-boxoffice: #b45309;
+
+  /* Borders & Perforations */
+  --border-subtle: #e2dbd0;
+  --border-strong: #c7bdb0;
+
+  /* Box-Office Accent (Warm Brass / Amber) */
+  --accent-primary: #b45309;
+  --accent-primary-hover: #92400e;
+  --accent-primary-soft: #fef3c7;
+  --accent-soft-ink: #78350f;
+  --accent-ink: #ffffff;
+
+  /* Semantic Status */
+  --status-available: #15803d;
+  --status-available-bg: #dcfce7;
+  --status-available-ink: #166534;
+
+  --status-low: #b45309;
+  --status-low-bg: #fef3c7;
+  --status-low-ink: #92400e;
+
+  --status-danger: #b91c1c;
+  --status-danger-hover: #991b1b;
+  --status-danger-bg: #fee2e2;
+  --status-danger-ink: #991b1b;
+
+  --status-info: #1d4ed8;
+  --status-info-bg: #dbeafe;
+  --status-info-ink: #1e40af;
+
+  --status-muted: #57534e;
+  --status-muted-bg: #e7e5e4;
+  --status-muted-ink: #44403c;
+
+  /* Focus */
+  --focus-ring: #b45309;
+
+  /* Spacing & Layout */
+  --space-unit: 0.25rem;
+  --space-card: 1.25rem;
+  --space-section: 2rem;
+
+  /* Radii */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-pill: 9999px;
+
+  /* Shadows */
+  --shadow-stub: 0 1px 2px rgba(28, 25, 23, 0.06), 0 6px 16px -6px rgba(28, 25, 23, 0.08);
+  --shadow-stub-hover: 0 4px 10px rgba(28, 25, 23, 0.08), 0 14px 28px -8px rgba(28, 25, 23, 0.14);
+  --shadow-modal: 0 20px 50px -12px rgba(28, 25, 23, 0.26);
+  --shadow-toast: 0 8px 24px -4px rgba(28, 25, 23, 0.16), 0 2px 6px rgba(28, 25, 23, 0.06);
+
+  /* Motion */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-normal: 220ms;
+  --duration-slow: 350ms;
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Surfaces (Evening Marquee) */
+  --bg-canvas: #141210;
+  --bg-surface: #1e1b18;
+  --bg-surface-alt: #28231e;
+  --bg-surface-sunken: #100e0c;
+
+  /* Typography */
+  --ink-primary: #f5f2ec;
+  --ink-secondary: #d6d0c6;
+  --ink-muted: #a8a095;
+
+  /* Borders & Perforations */
+  --border-subtle: #332d27;
+  --border-strong: #4d453c;
+
+  /* Box-Office Accent (Marquee Gold) */
+  --accent-primary: #f59e0b;
+  --accent-primary-hover: #fbbf24;
+  --accent-primary-soft: #3b2810;
+  --accent-soft-ink: #fcd34d;
+  --accent-ink: #141210;
+
+  /* Semantic Status */
+  --status-available: #4ade80;
+  --status-available-bg: #132e1e;
+  --status-available-ink: #86efac;
+
+  --status-low: #fbbf24;
+  --status-low-bg: #3a280f;
+  --status-low-ink: #fde68a;
+
+  --status-danger: #f87171;
+  --status-danger-hover: #ef4444;
+  --status-danger-bg: #3b1616;
+  --status-danger-ink: #fca5a5;
+
+  --status-info: #60a5fa;
+  --status-info-bg: #172554;
+  --status-info-ink: #bfdbfe;
+
+  --status-muted: #a8a095;
+  --status-muted-bg: #2e2a26;
+  --status-muted-ink: #d6d0c6;
+
+  /* Focus */
+  --focus-ring: #fbbf24;
+
+  /* Shadows */
+  --shadow-stub: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 20px -6px rgba(0, 0, 0, 0.45);
+  --shadow-stub-hover: 0 4px 12px rgba(0, 0, 0, 0.45), 0 16px 32px -8px rgba(0, 0, 0, 0.6);
+  --shadow-modal: 0 24px 60px -12px rgba(0, 0, 0, 0.75);
+  --shadow-toast: 0 10px 28px -4px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+@theme inline {
+  /* Fonts */
+  --font-display: 'Fraunces', Georgia, Cambria, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Semantic Color Tokens */
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-alt: var(--bg-surface-alt);
+  --color-surface-sunken: var(--bg-surface-sunken);
+
+  --color-ink: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+
+  --color-edge: var(--border-subtle);
+  --color-edge-strong: var(--border-strong);
+
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-primary-hover);
+  --color-accent-soft: var(--accent-primary-soft);
+  --color-accent-soft-ink: var(--accent-soft-ink);
+  --color-accent-ink: var(--accent-ink);
+
+  --color-available: var(--status-available);
+  --color-available-bg: var(--status-available-bg);
+  --color-available-ink: var(--status-available-ink);
+
+  --color-low: var(--status-low);
+  --color-low-bg: var(--status-low-bg);
+  --color-low-ink: var(--status-low-ink);
+
+  --color-danger: var(--status-danger);
+  --color-danger-hover: var(--status-danger-hover);
+  --color-danger-bg: var(--status-danger-bg);
+  --color-danger-ink: var(--status-danger-ink);
+
+  --color-info: var(--status-info);
+  --color-info-bg: var(--status-info-bg);
+  --color-info-ink: var(--status-info-ink);
+
+  --color-muted-badge: var(--status-muted);
+  --color-muted-bg: var(--status-muted-bg);
+  --color-muted-ink: var(--status-muted-ink);
+
+  --color-focus: var(--focus-ring);
+
+  /* Radii */
+  --radius-stub: var(--radius-md);
+  --radius-ticket-sm: var(--radius-sm);
+  --radius-ticket-lg: var(--radius-lg);
+
+  /* Shadows */
+  --shadow-stub: var(--shadow-stub);
+  --shadow-stub-hover: var(--shadow-stub-hover);
+  --shadow-modal: var(--shadow-modal);
+  --shadow-toast: var(--shadow-toast);
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Honor prefers-reduced-motion everywhere */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+    --duration-slow: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.transition-editorial {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: var(--duration-normal);
+  transition-timing-function: var(--ease-editorial);
 }
